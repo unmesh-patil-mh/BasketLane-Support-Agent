@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="app-shell">
+  <header class="top-bar">
+    <div class="brand-group">
+      <svg class="brand-mark" width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="5" fill="#245C45"/>
+        <path d="M7.5 10.5H16.5L15.6 16.5H8.4L7.5 10.5Z" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M9.5 10.5V8.8C9.5 7.5 10.6 6.5 12 6.5C13.4 6.5 14.5 7.5 14.5 8.8V10.5" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1 class="brand-title">Basket Lane — Support Desk</h1>
+        <p class="brand-subtitle">Customer support with responsible automation.</p>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <span class="demo-pill" title="Uses simulated local JSON data and simulated human approval">Local Demo</span>
+      <span class="active-customer-pill" id="headerCustomerLabel">{{ current_customer }}</span>
+      <button type="button" class="btn btn-secondary" id="resetBtn">Reset chat</button>
+    </div>
+  </header>
+
+  <nav class="mobile-tabs" aria-label="Workspace sections">
+    <button type="button" class="tab-btn is-active" data-panel="chatPanel">Chat</button>
+    <button type="button" class="tab-btn" data-panel="contextPanel">Customer &amp; Orders</button>
+    <button type="button" class="tab-btn" data-panel="opsPanel">Approval &amp; Activity</button>
+  </nav>
+
+  <main class="workspace-grid">
+    <!-- Left Column: Customer & Authorized Orders -->
+    <aside class="panel context-panel" id="contextPanel" aria-label="Customer and order context">
+      <div class="panel-section">
+        <div class="section-header">
+          <h2>Signed-in Customer</h2>
+          <span class="muted-note">Demo switcher</span>
+        </div>
+        <label for="customerSelect" class="sr-only">Select fictional customer</label>
+        <select id="customerSelect" class="select-input">
+          {% for cust in customers %}
+          <option value="{{ cust.email }}" {% if cust.email == current_customer %}selected{% endif %}>
+            {{ cust.name }} ({{ cust.email }})
+          </option>
+          {% endfor %}
+        </select>
+        <p class="field-note">Switching customers clears chat history and any pending approvals.</p>
+      </div>
+
+      <div class="panel-section orders-section">
+        <div class="section-header">
+          <h2>Authorized Orders</h2>
+          <span class="count-badge" id="orderCount">0</span>
+        </div>
+        <p class="field-note">Click an order ID to insert it into your message.</p>
+        <ul class="order-list" id="orderList"></ul>
+      </div>
+    </aside>
+
+    <!-- Center Column: Conversation Workspace -->
+    <section class="panel chat-panel is-active-mobile" id="chatPanel" aria-label="Customer conversation">
+      <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+      <div class="chat-error" id="chatError" role="alert" hidden></div>
+
+      <div class="suggested-bar" id="suggestedBar" aria-label="Suggested replies" hidden></div>
+
+      <form class="chat-composer" id="chatForm">
+        <label for="chatInput" class="sr-only">Customer message</label>
+        <textarea
+          id="chatInput"
+          class="chat-textarea"
+          rows="2"
+          maxlength="2000"
+          placeholder="Ask about an order or refund in English or Hinglish... (Enter to send, Shift+Enter for new line)"
+        ></textarea>
+        <div class="composer-actions">
+          <span class="composer-hint" id="loadingIndicator" hidden>Processing request...</span>
+          <button type="submit" class="btn btn-primary" id="sendBtn">Send</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Right Column: Human Approval, Handoff, Activity & Policy -->
+    <aside class="panel ops-panel" id="opsPanel" aria-label="Approval and agent activity">
+      <div class="panel-section" id="approvalSection">
+        <div class="section-header">
+          <h2>Operator Approval</h2>
+          <span class="muted-note">Simulated</span>
+        </div>
+        <div id="approvalEmpty" class="empty-inline">
+          No refund waiting for approval. Eligible refund requests pause here until an operator decides.
+        </div>
+        <div id="approvalCard" class="approval-card" hidden>
+          <div class="approval-meta">
+            <div><span class="meta-label">Order</span> <code class="mono" id="appOrderId"></code></div>
+            <div><span class="meta-label">Amount</span> <strong id="appAmount"></strong></div>
+          </div>
+          <p class="approval-reason" id="appReason"></p>
+          <ul class="policy-checks" id="appChecks"></ul>
+          <div class="approval-actions">
+            <button type="button" class="btn btn-primary" id="approveBtn">Approve Refund</button>
+            <button type="button" class="btn btn-danger" id="rejectBtn">Reject</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section" id="handoffSection" hidden>
+        <div class="section-header">
+          <h2>Human Handoff</h2>
+        </div>
+        <div class="handoff-box">
+          <div class="handoff-ticket" id="handoffTicket"></div>
+          <p class="handoff-reason" id="handoffReason"></p>
+          <p class="field-note">Escalated to the support team. No automated refund was executed.</p>
+        </div>
+      </div>
+
+      <div class="panel-section activity-section">
+        <div class="section-header">
+          <h2>Tool Activity</h2>
+          <span class="muted-note">Sanitized</span>
+        </div>
+        <ul class="activity-list" id="activityList">
+          <li class="empty-inline">No tool calls recorded yet.</li>
+        </ul>
+      </div>
+
+      <div class="panel-section policy-section">
+        <div class="section-header">
+          <h2>Store Policy</h2>
+        </div>
+        <dl class="policy-grid">
+          <div><dt>Policy Date</dt><dd class="mono">{{ policy.today }}</dd></div>
+          <div><dt>Refund Window</dt><dd>{{ policy.refund_days }} days</dd></div>
+          <div><dt>Manager Limit</dt><dd class="mono">{{ policy.currency }} {{ policy.manager_limit }}</dd></div>
+          <div><dt>Currency</dt><dd>{{ policy.currency }}</dd></div>
+        </dl>
+      </div>
+    </aside>
+  </main>
+</div>
+{% endblock %}

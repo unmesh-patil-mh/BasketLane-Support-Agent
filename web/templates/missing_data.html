@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Basket Lane — Support Desk (Setup Required){% endblock %}
+{% block content %}
+<main class="missing-data-shell">
+  <section class="missing-data-card">
+    <h1>Basket Lane — Support Desk</h1>
+    <p class="subtitle">Customer support with responsible automation.</p>
+    <div class="alert-box" role="alert">
+      <p>{{ message }}</p>
+    </div>
+    <p class="hint">Generate your store data in the project root, then refresh this page:</p>
+    <pre class="code-block">python data/generate.py --me YOUR_INVITATION_EMAIL</pre>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,13 @@
+data/orders.json
+data/policy.json
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.coverage
+htmlcov/
+build/
+dist/
+*.log
